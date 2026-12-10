@@ -85,7 +85,7 @@ helmValues:
                 "gridPos": {
                   "x": 0,
                   "y": 0,
-                  "w": 8,
+                  "w": 6,
                   "h": 4
                 },
                 "targets": [
@@ -150,9 +150,9 @@ helmValues:
                   "uid": "testdata"
                 },
                 "gridPos": {
-                  "x": 8,
+                  "x": 6,
                   "y": 0,
-                  "w": 8,
+                  "w": 6,
                   "h": 4
                 },
                 "targets": [
@@ -217,9 +217,9 @@ helmValues:
                   "uid": "testdata"
                 },
                 "gridPos": {
-                  "x": 16,
+                  "x": 12,
                   "y": 0,
-                  "w": 8,
+                  "w": 6,
                   "h": 4
                 },
                 "targets": [
@@ -277,6 +277,74 @@ helmValues:
               },
               {
                 "id": 4,
+                "type": "stat",
+                "title": "Pods ready",
+                "datasource": {
+                  "type": "grafana-testdata-datasource",
+                  "uid": "testdata"
+                },
+                "gridPos": {
+                  "x": 18,
+                  "y": 0,
+                  "w": 6,
+                  "h": 4
+                },
+                "targets": [
+                  {
+                    "refId": "guestbook",
+                    "datasource": {
+                      "type": "grafana-testdata-datasource",
+                      "uid": "testdata"
+                    },
+                    "scenarioId": "random_walk",
+                    "alias": "guestbook",
+                    "seriesCount": 1,
+                    "min": 3,
+                    "max": 3,
+                    "startValue": 3,
+                    "spread": 0.001
+                  },
+                  {
+                    "refId": "podinfo",
+                    "datasource": {
+                      "type": "grafana-testdata-datasource",
+                      "uid": "testdata"
+                    },
+                    "scenarioId": "random_walk",
+                    "alias": "podinfo",
+                    "seriesCount": 1,
+                    "min": 1,
+                    "max": 1,
+                    "startValue": 1,
+                    "spread": 0.001
+                  }
+                ],
+                "transformations": [
+                  {
+                    "id": "filterByRefId",
+                    "options": {
+                      "include": "${component}"
+                    }
+                  }
+                ],
+                "fieldConfig": {
+                  "defaults": {
+                    "unit": "none",
+                    "decimals": 0
+                  },
+                  "overrides": []
+                },
+                "options": {
+                  "reduceOptions": {
+                    "calcs": [
+                      "lastNotNull"
+                    ]
+                  },
+                  "graphMode": "area"
+                }
+              },
+              {
+                "id": 5,
                 "type": "timeseries",
                 "title": "Requests per second",
                 "datasource": {
@@ -340,7 +408,7 @@ helmValues:
                 }
               },
               {
-                "id": 5,
+                "id": 6,
                 "type": "timeseries",
                 "title": "Latency p95",
                 "datasource": {
@@ -394,6 +462,326 @@ helmValues:
                 "fieldConfig": {
                   "defaults": {
                     "unit": "ms"
+                  },
+                  "overrides": []
+                },
+                "options": {
+                  "legend": {
+                    "showLegend": false
+                  }
+                }
+              },
+              {
+                "id": 7,
+                "type": "timeseries",
+                "title": "Error rate",
+                "datasource": {
+                  "type": "grafana-testdata-datasource",
+                  "uid": "testdata"
+                },
+                "gridPos": {
+                  "x": 0,
+                  "y": 12,
+                  "w": 12,
+                  "h": 8
+                },
+                "targets": [
+                  {
+                    "refId": "guestbook",
+                    "datasource": {
+                      "type": "grafana-testdata-datasource",
+                      "uid": "testdata"
+                    },
+                    "scenarioId": "random_walk",
+                    "alias": "guestbook",
+                    "seriesCount": 1,
+                    "min": 0.5,
+                    "max": 3,
+                    "startValue": 1.5,
+                    "spread": 0.125
+                  },
+                  {
+                    "refId": "podinfo",
+                    "datasource": {
+                      "type": "grafana-testdata-datasource",
+                      "uid": "testdata"
+                    },
+                    "scenarioId": "random_walk",
+                    "alias": "podinfo",
+                    "seriesCount": 1,
+                    "min": 0,
+                    "max": 0.6,
+                    "startValue": 0.2,
+                    "spread": 0.03
+                  }
+                ],
+                "transformations": [
+                  {
+                    "id": "filterByRefId",
+                    "options": {
+                      "include": "${component}"
+                    }
+                  }
+                ],
+                "fieldConfig": {
+                  "defaults": {
+                    "unit": "percent"
+                  },
+                  "overrides": []
+                },
+                "options": {
+                  "legend": {
+                    "showLegend": false
+                  }
+                }
+              },
+              {
+                "id": 8,
+                "type": "timeseries",
+                "title": "Open connections",
+                "datasource": {
+                  "type": "grafana-testdata-datasource",
+                  "uid": "testdata"
+                },
+                "gridPos": {
+                  "x": 12,
+                  "y": 12,
+                  "w": 12,
+                  "h": 8
+                },
+                "targets": [
+                  {
+                    "refId": "guestbook",
+                    "datasource": {
+                      "type": "grafana-testdata-datasource",
+                      "uid": "testdata"
+                    },
+                    "scenarioId": "random_walk",
+                    "alias": "guestbook",
+                    "seriesCount": 1,
+                    "min": 40,
+                    "max": 120,
+                    "startValue": 80,
+                    "spread": 4.0
+                  },
+                  {
+                    "refId": "podinfo",
+                    "datasource": {
+                      "type": "grafana-testdata-datasource",
+                      "uid": "testdata"
+                    },
+                    "scenarioId": "random_walk",
+                    "alias": "podinfo",
+                    "seriesCount": 1,
+                    "min": 2,
+                    "max": 15,
+                    "startValue": 6,
+                    "spread": 0.65
+                  }
+                ],
+                "transformations": [
+                  {
+                    "id": "filterByRefId",
+                    "options": {
+                      "include": "${component}"
+                    }
+                  }
+                ],
+                "fieldConfig": {
+                  "defaults": {
+                    "unit": "none"
+                  },
+                  "overrides": []
+                },
+                "options": {
+                  "legend": {
+                    "showLegend": false
+                  }
+                }
+              },
+              {
+                "id": 9,
+                "type": "timeseries",
+                "title": "CPU usage",
+                "datasource": {
+                  "type": "grafana-testdata-datasource",
+                  "uid": "testdata"
+                },
+                "gridPos": {
+                  "x": 0,
+                  "y": 20,
+                  "w": 8,
+                  "h": 8
+                },
+                "targets": [
+                  {
+                    "refId": "guestbook",
+                    "datasource": {
+                      "type": "grafana-testdata-datasource",
+                      "uid": "testdata"
+                    },
+                    "scenarioId": "random_walk",
+                    "alias": "guestbook",
+                    "seriesCount": 1,
+                    "min": 0.2,
+                    "max": 0.8,
+                    "startValue": 0.5,
+                    "spread": 0.030000000000000006
+                  },
+                  {
+                    "refId": "podinfo",
+                    "datasource": {
+                      "type": "grafana-testdata-datasource",
+                      "uid": "testdata"
+                    },
+                    "scenarioId": "random_walk",
+                    "alias": "podinfo",
+                    "seriesCount": 1,
+                    "min": 0.02,
+                    "max": 0.15,
+                    "startValue": 0.06,
+                    "spread": 0.006500000000000001
+                  }
+                ],
+                "transformations": [
+                  {
+                    "id": "filterByRefId",
+                    "options": {
+                      "include": "${component}"
+                    }
+                  }
+                ],
+                "fieldConfig": {
+                  "defaults": {
+                    "unit": "cores"
+                  },
+                  "overrides": []
+                },
+                "options": {
+                  "legend": {
+                    "showLegend": false
+                  }
+                }
+              },
+              {
+                "id": 10,
+                "type": "timeseries",
+                "title": "Memory usage",
+                "datasource": {
+                  "type": "grafana-testdata-datasource",
+                  "uid": "testdata"
+                },
+                "gridPos": {
+                  "x": 8,
+                  "y": 20,
+                  "w": 8,
+                  "h": 8
+                },
+                "targets": [
+                  {
+                    "refId": "guestbook",
+                    "datasource": {
+                      "type": "grafana-testdata-datasource",
+                      "uid": "testdata"
+                    },
+                    "scenarioId": "random_walk",
+                    "alias": "guestbook",
+                    "seriesCount": 1,
+                    "min": 180,
+                    "max": 320,
+                    "startValue": 250,
+                    "spread": 7.0
+                  },
+                  {
+                    "refId": "podinfo",
+                    "datasource": {
+                      "type": "grafana-testdata-datasource",
+                      "uid": "testdata"
+                    },
+                    "scenarioId": "random_walk",
+                    "alias": "podinfo",
+                    "seriesCount": 1,
+                    "min": 40,
+                    "max": 80,
+                    "startValue": 60,
+                    "spread": 2.0
+                  }
+                ],
+                "transformations": [
+                  {
+                    "id": "filterByRefId",
+                    "options": {
+                      "include": "${component}"
+                    }
+                  }
+                ],
+                "fieldConfig": {
+                  "defaults": {
+                    "unit": "decmbytes"
+                  },
+                  "overrides": []
+                },
+                "options": {
+                  "legend": {
+                    "showLegend": false
+                  }
+                }
+              },
+              {
+                "id": 11,
+                "type": "timeseries",
+                "title": "Saturation",
+                "datasource": {
+                  "type": "grafana-testdata-datasource",
+                  "uid": "testdata"
+                },
+                "gridPos": {
+                  "x": 16,
+                  "y": 20,
+                  "w": 8,
+                  "h": 8
+                },
+                "targets": [
+                  {
+                    "refId": "guestbook",
+                    "datasource": {
+                      "type": "grafana-testdata-datasource",
+                      "uid": "testdata"
+                    },
+                    "scenarioId": "random_walk",
+                    "alias": "guestbook",
+                    "seriesCount": 1,
+                    "min": 55,
+                    "max": 90,
+                    "startValue": 70,
+                    "spread": 1.75
+                  },
+                  {
+                    "refId": "podinfo",
+                    "datasource": {
+                      "type": "grafana-testdata-datasource",
+                      "uid": "testdata"
+                    },
+                    "scenarioId": "random_walk",
+                    "alias": "podinfo",
+                    "seriesCount": 1,
+                    "min": 10,
+                    "max": 35,
+                    "startValue": 20,
+                    "spread": 1.25
+                  }
+                ],
+                "transformations": [
+                  {
+                    "id": "filterByRefId",
+                    "options": {
+                      "include": "${component}"
+                    }
+                  }
+                ],
+                "fieldConfig": {
+                  "defaults": {
+                    "unit": "percent"
                   },
                   "overrides": []
                 },

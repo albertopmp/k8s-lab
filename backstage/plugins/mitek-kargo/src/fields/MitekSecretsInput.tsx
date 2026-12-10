@@ -30,7 +30,9 @@ type Options = { entityField?: string; stageField?: string };
  * shown or stored with the task. The form data lists the keys to write and
  * stays empty until every missing key has a value: mark the field `required`.
  */
-function MitekSecretsInput(field: FieldExtensionComponentProps<Record<string, string[]>, Options>) {
+function MitekSecretsInput(
+  field: FieldExtensionComponentProps<Record<string, string[]>, Options>,
+) {
   const kargo = useMitekKargo();
   const theme = useTheme();
   const { setSecrets } = useTemplateSecrets();
@@ -67,7 +69,10 @@ function MitekSecretsInput(field: FieldExtensionComponentProps<Record<string, st
   // Form data: the keys to write per secret, once every one has a value.
   const { formData, onChange } = field;
   const keys =
-    plan && plan.items.every(s => s.missingKeys.every(k => values[`${s.resource}/${k}`]))
+    plan &&
+    plan.items.every(s =>
+      s.missingKeys.every(k => values[`${s.resource}/${k}`]),
+    )
       ? Object.fromEntries(plan.items.map(s => [s.resource, s.missingKeys]))
       : undefined;
   useEffect(() => {
@@ -76,9 +81,11 @@ function MitekSecretsInput(field: FieldExtensionComponentProps<Record<string, st
 
   let helperText = field.schema.description;
   if (error) helperText = error;
-  else if (!entityRef || !stage) helperText = 'Select a component and Stage first';
+  else if (!entityRef || !stage)
+    helperText = 'Select a component and Stage first';
   else if (!plan) helperText = "Checking the component's secrets in AWS…";
-  else if (plan.items.length === 0) helperText = 'This component depends on no AWS secrets';
+  else if (plan.items.length === 0)
+    helperText = 'This component depends on no AWS Secrets';
 
   return (
     <FormControl
@@ -91,30 +98,39 @@ function MitekSecretsInput(field: FieldExtensionComponentProps<Record<string, st
       <FormHelperText>{helperText}</FormHelperText>
       {plan?.region && (
         <Typography variant="caption" color="textSecondary">
-          AWS account {plan.accountName} ({plan.accountId}), {plan.region}
+          AWS Account: {plan.accountName} ({plan.accountId}) - Region:{' '}
+          {plan.region}
         </Typography>
       )}
       {plan?.items.map(s => {
         const ok = !s.missingKeys.length && !s.extraKeys.length;
-        const quoted = s.missingKeys.map(k => `"${k}"`).join(', ');
-        let status = 'Exists with all its keys';
-        if (!s.exists) status = 'Secret not created';
-        else if (s.missingKeys.length > 1) status = `AWS Secret keys ${quoted} are missing`;
-        else if (s.missingKeys.length) status = `AWS Secret key ${quoted} is missing`;
+        let status = 'AWS Secret exists with all its keys';
+        if (!s.exists)
+          status =
+            'AWS Secret does NOT exist. Enter the secret values for its keys below and it will be created.';
+        else if (s.missingKeys.length)
+          status = `AWS Secret keys MISSING. Enter the secret values below.`;
         return (
           <Box key={s.resource} mt={2}>
             <Box display="flex" alignItems="center" style={{ gap: 8 }}>
               {ok ? (
-                <RiCheckboxCircleFill size={18} color={theme.palette.success.main} />
+                <RiCheckboxCircleFill
+                  size={18}
+                  color={theme.palette.success.main}
+                />
               ) : (
-                <RiErrorWarningFill size={18} color={theme.palette.warning.main} />
+                <RiErrorWarningFill
+                  size={18}
+                  color={theme.palette.warning.main}
+                />
               )}
               <Typography variant="subtitle2">{s.awsName}</Typography>
             </Box>
             <Typography variant="body2">{status}</Typography>
             {s.extraKeys.length > 0 && (
               <Typography variant="body2">
-                Keys no longer in catalog-info are kept: {s.extraKeys.join(', ')}
+                Keys no longer in catalog-info are kept:{' '}
+                {s.extraKeys.join(', ')}
               </Typography>
             )}
             {s.missingKeys.map(key => (

@@ -52,9 +52,9 @@ spec:
         # missing key. Values go to `secrets["<resource>/<key>"]`, not the
         # form (which only keeps key names); the secrets step writes them.
         secrets:
-          title: AWS secrets
+          title: AWS Secrets
           type: object
-          description: AWS secrets the component depends on, for the chosen Stage.
+          description: AWS Secrets the component depends on, for the chosen Stage.
           ui:field: MitekSecretsInput
           ui:options:
             entityField: component

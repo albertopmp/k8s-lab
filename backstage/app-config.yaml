@@ -101,7 +101,7 @@ app:
           defaultContentOrder: natural
 
     # Tab order follows the order of these entity-content entries:
-    # Overview > Documentation > ArgoCD > GitHub Actions
+    # Overview > Documentation > ArgoCD > Grafana > GitHub Actions
 
     # Overview
     - entity-content:catalog/overview:
@@ -116,6 +116,10 @@ app:
     # ArgoCD (both contents already default to the "deployment" group)
     - entity-content:backstage-community-argocd/deployment-lifecycle
     - entity-content:backstage-community-argocd/deployment-summary
+
+    # Grafana (packages/app/src/modules/grafana): dashboard links on top, the
+    # embedded dashboard below. Only on entities with a grafana/* annotation.
+    - entity-content:grafana
 
     # GitHub Actions (standalone tab, last)
     - entity-content:github-actions
@@ -151,17 +155,11 @@ app:
         config:
           type: info
 
-    # Grafana (@backstage-community/plugin-grafana). Each card shows only on
-    # entities with its annotation:
-    #   grafana/overview-dashboard -> the dashboard embedded (main column)
-    #   grafana/dashboard-selector -> links to the matching dashboards
-    # The alerts card is off: the lab's Grafana has no alerts.
-    - entity-card:grafana/overview-dashboard:
-        config:
-          type: content
-    - entity-card:grafana/dashboards:
-        config:
-          type: info
+    # Grafana plugin cards: off on the Overview tab; the Grafana tab
+    # (entity-content:grafana) shows the dashboard links and the dashboard.
+    # The alerts card stays off: the lab's Grafana has no alerts.
+    - entity-card:grafana/overview-dashboard: false
+    - entity-card:grafana/dashboards: false
     - entity-card:grafana/alerts: false
 
 organization:

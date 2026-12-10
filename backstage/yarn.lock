@@ -13483,6 +13483,7 @@ __metadata:
     "@backstage/plugin-catalog": "npm:^2.1.0"
     "@backstage/plugin-catalog-graph": "npm:^0.6.10"
     "@backstage/plugin-catalog-import": "npm:^0.13.20"
+    "@backstage/plugin-catalog-react": "npm:^4.0.0"
     "@backstage/plugin-home": "npm:^0.9.12"
     "@backstage/plugin-kubernetes": "npm:^0.12.25"
     "@backstage/plugin-notifications": "npm:^0.6.2"

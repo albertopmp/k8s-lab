@@ -58,7 +58,7 @@ metadata:
   name: guestbook-api-key
   description: API key for guestbook.
   annotations:
-    mitek.io/aws-secret-keys: api-key
+    mitek.io/aws-secret-keys: api-key, test1, test2
 spec:
   type: aws-secret
   owner: guests

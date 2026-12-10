@@ -3,6 +3,7 @@ import argocdPlugin, {
   argocdTranslationsModule,
 } from '@backstage-community/plugin-argocd';
 import githubActionsPlugin from '@backstage-community/plugin-github-actions/alpha';
+import grafanaPlugin from '@backstage-community/plugin-grafana/alpha';
 import catalogPlugin from '@backstage/plugin-catalog/alpha';
 import { navModule } from './modules/nav';
 
@@ -13,5 +14,6 @@ export default createApp({
     argocdPlugin,
     argocdTranslationsModule,
     githubActionsPlugin,
+    grafanaPlugin,
   ],
 });

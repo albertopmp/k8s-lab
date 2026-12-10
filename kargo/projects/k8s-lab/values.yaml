@@ -10,6 +10,7 @@ branch: master
 apps:
   - backstage
   - cert-manager
+  - grafana
   - guestbook
   - kargo
   - kargo-k8s-lab

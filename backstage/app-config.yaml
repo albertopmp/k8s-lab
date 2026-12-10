@@ -151,6 +151,19 @@ app:
         config:
           type: info
 
+    # Grafana (@backstage-community/plugin-grafana). Each card shows only on
+    # entities with its annotation:
+    #   grafana/overview-dashboard -> the dashboard embedded (main column)
+    #   grafana/dashboard-selector -> links to the matching dashboards
+    # The alerts card is off: the lab's Grafana has no alerts.
+    - entity-card:grafana/overview-dashboard:
+        config:
+          type: content
+    - entity-card:grafana/dashboards:
+        config:
+          type: info
+    - entity-card:grafana/alerts: false
+
 organization:
   name: My Company
 
@@ -220,13 +233,18 @@ mitek:
     token: ${KARGO_API_TOKEN}
     uiUrl: http://localhost:8081
 
+# Grafana plugin. domain is the URL the browser uses (`make ui`
+# port-forward): dashboard links and the embedded dashboard point there.
+grafana:
+  domain: http://localhost:3000
+  unifiedAlerting: true
+
 proxy:
-  ### Example for how to add a proxy endpoint for the frontend.
-  ### A typical reason to do this is to handle HTTPS and CORS for internal services.
-  # endpoints:
-  #   '/test':
-  #     target: 'https://example.com'
-  #     changeOrigin: true
+  endpoints:
+    # Grafana plugin: the backend lists dashboards through this proxy. The
+    # lab's Grafana lets anyone in as a Viewer, so no token is needed.
+    '/grafana/api':
+      target: http://grafana-prd.apps-prd.svc.cluster.local
 
 # Reference documentation http://backstage.io/docs/features/techdocs/configuration
 # Note: After experimenting with basic setup, use CI/CD to generate docs

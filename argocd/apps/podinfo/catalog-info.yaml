@@ -8,6 +8,10 @@ metadata:
     github.com/project-slug: albertopmp/k8s-lab
     # Kargo Project holding this app's Warehouse (named after the app directory).
     kargo/project: k8s-lab
+    # Grafana: the shared Service overview dashboard, filtered to this
+    # component (var-component), and links to dashboards tagged podinfo.
+    grafana/overview-dashboard: http://localhost:3000/d/service-overview/service-overview?orgId=1&kiosk&var-component=podinfo
+    grafana/dashboard-selector: podinfo
   tags:
     - kubernetes
     - helm

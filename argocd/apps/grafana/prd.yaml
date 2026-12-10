@@ -1,0 +1,407 @@
+# Grafana for testing the Backstage Grafana plugin: anyone gets in as a
+# read-only Viewer with no login, and dashboards can be shown inside Backstage.
+# The admin password is random (re-rendering the chart changes it and restarts
+# Grafana); nobody needs it.
+repoURL: https://grafana-community.github.io/helm-charts
+targetRevision: 15.0.0
+sourcePath: ""
+chartName: grafana
+helmValues:
+  testFramework:
+    enabled: false
+  grafana.ini:
+    auth.anonymous:
+      enabled: true
+      org_role: Viewer
+    auth:
+      disable_login_form: true
+    security:
+      # Lets Backstage show dashboards in an iframe.
+      allow_embedding: true
+  # Built-in data source that generates dummy data.
+  datasources:
+    datasources.yaml:
+      apiVersion: 1
+      datasources:
+        - name: TestData
+          type: grafana-testdata-datasource
+          uid: testdata
+          isDefault: true
+  dashboardProviders:
+    dashboardproviders.yaml:
+      apiVersion: 1
+      providers:
+        - name: default
+          orgId: 1
+          type: file
+          options:
+            path: /var/lib/grafana/dashboards/default
+  dashboards:
+    default:
+      # Generic dashboard filtered by its component variable (var-component=
+      # in the URL). Each panel has one query per component, named after it,
+      # and keeps only the selected one (filterByRefId).
+      service-overview:
+        json: |
+          {
+            "uid": "service-overview",
+            "title": "Service overview",
+            "tags": [
+              "k8s-lab",
+              "guestbook",
+              "podinfo"
+            ],
+            "description": "Sample dashboard with random TestData. Filter by component with the component variable (var-component in the URL).",
+            "editable": false,
+            "time": {
+              "from": "now-6h",
+              "to": "now"
+            },
+            "refresh": "",
+            "templating": {
+              "list": [
+                {
+                  "name": "component",
+                  "label": "Component",
+                  "type": "custom",
+                  "query": "guestbook,podinfo",
+                  "current": {
+                    "text": "guestbook",
+                    "value": "guestbook"
+                  },
+                  "options": []
+                }
+              ]
+            },
+            "panels": [
+              {
+                "id": 1,
+                "type": "stat",
+                "title": "Requests per second",
+                "datasource": {
+                  "type": "grafana-testdata-datasource",
+                  "uid": "testdata"
+                },
+                "gridPos": {
+                  "x": 0,
+                  "y": 0,
+                  "w": 8,
+                  "h": 4
+                },
+                "targets": [
+                  {
+                    "refId": "guestbook",
+                    "datasource": {
+                      "type": "grafana-testdata-datasource",
+                      "uid": "testdata"
+                    },
+                    "scenarioId": "random_walk",
+                    "alias": "guestbook",
+                    "seriesCount": 1,
+                    "min": 80,
+                    "max": 160,
+                    "startValue": 120,
+                    "spread": 4.0
+                  },
+                  {
+                    "refId": "podinfo",
+                    "datasource": {
+                      "type": "grafana-testdata-datasource",
+                      "uid": "testdata"
+                    },
+                    "scenarioId": "random_walk",
+                    "alias": "podinfo",
+                    "seriesCount": 1,
+                    "min": 5,
+                    "max": 30,
+                    "startValue": 15,
+                    "spread": 1.25
+                  }
+                ],
+                "transformations": [
+                  {
+                    "id": "filterByRefId",
+                    "options": {
+                      "include": "${component}"
+                    }
+                  }
+                ],
+                "fieldConfig": {
+                  "defaults": {
+                    "unit": "reqps"
+                  },
+                  "overrides": []
+                },
+                "options": {
+                  "reduceOptions": {
+                    "calcs": [
+                      "lastNotNull"
+                    ]
+                  },
+                  "graphMode": "area"
+                }
+              },
+              {
+                "id": 2,
+                "type": "stat",
+                "title": "Error rate",
+                "datasource": {
+                  "type": "grafana-testdata-datasource",
+                  "uid": "testdata"
+                },
+                "gridPos": {
+                  "x": 8,
+                  "y": 0,
+                  "w": 8,
+                  "h": 4
+                },
+                "targets": [
+                  {
+                    "refId": "guestbook",
+                    "datasource": {
+                      "type": "grafana-testdata-datasource",
+                      "uid": "testdata"
+                    },
+                    "scenarioId": "random_walk",
+                    "alias": "guestbook",
+                    "seriesCount": 1,
+                    "min": 0.5,
+                    "max": 3,
+                    "startValue": 1.5,
+                    "spread": 0.125
+                  },
+                  {
+                    "refId": "podinfo",
+                    "datasource": {
+                      "type": "grafana-testdata-datasource",
+                      "uid": "testdata"
+                    },
+                    "scenarioId": "random_walk",
+                    "alias": "podinfo",
+                    "seriesCount": 1,
+                    "min": 0,
+                    "max": 0.6,
+                    "startValue": 0.2,
+                    "spread": 0.03
+                  }
+                ],
+                "transformations": [
+                  {
+                    "id": "filterByRefId",
+                    "options": {
+                      "include": "${component}"
+                    }
+                  }
+                ],
+                "fieldConfig": {
+                  "defaults": {
+                    "unit": "percent"
+                  },
+                  "overrides": []
+                },
+                "options": {
+                  "reduceOptions": {
+                    "calcs": [
+                      "lastNotNull"
+                    ]
+                  },
+                  "graphMode": "area"
+                }
+              },
+              {
+                "id": 3,
+                "type": "stat",
+                "title": "Latency p95",
+                "datasource": {
+                  "type": "grafana-testdata-datasource",
+                  "uid": "testdata"
+                },
+                "gridPos": {
+                  "x": 16,
+                  "y": 0,
+                  "w": 8,
+                  "h": 4
+                },
+                "targets": [
+                  {
+                    "refId": "guestbook",
+                    "datasource": {
+                      "type": "grafana-testdata-datasource",
+                      "uid": "testdata"
+                    },
+                    "scenarioId": "random_walk",
+                    "alias": "guestbook",
+                    "seriesCount": 1,
+                    "min": 120,
+                    "max": 260,
+                    "startValue": 180,
+                    "spread": 7.0
+                  },
+                  {
+                    "refId": "podinfo",
+                    "datasource": {
+                      "type": "grafana-testdata-datasource",
+                      "uid": "testdata"
+                    },
+                    "scenarioId": "random_walk",
+                    "alias": "podinfo",
+                    "seriesCount": 1,
+                    "min": 15,
+                    "max": 45,
+                    "startValue": 25,
+                    "spread": 1.5
+                  }
+                ],
+                "transformations": [
+                  {
+                    "id": "filterByRefId",
+                    "options": {
+                      "include": "${component}"
+                    }
+                  }
+                ],
+                "fieldConfig": {
+                  "defaults": {
+                    "unit": "ms"
+                  },
+                  "overrides": []
+                },
+                "options": {
+                  "reduceOptions": {
+                    "calcs": [
+                      "lastNotNull"
+                    ]
+                  },
+                  "graphMode": "area"
+                }
+              },
+              {
+                "id": 4,
+                "type": "timeseries",
+                "title": "Requests per second",
+                "datasource": {
+                  "type": "grafana-testdata-datasource",
+                  "uid": "testdata"
+                },
+                "gridPos": {
+                  "x": 0,
+                  "y": 4,
+                  "w": 12,
+                  "h": 8
+                },
+                "targets": [
+                  {
+                    "refId": "guestbook",
+                    "datasource": {
+                      "type": "grafana-testdata-datasource",
+                      "uid": "testdata"
+                    },
+                    "scenarioId": "random_walk",
+                    "alias": "guestbook",
+                    "seriesCount": 1,
+                    "min": 80,
+                    "max": 160,
+                    "startValue": 120,
+                    "spread": 4.0
+                  },
+                  {
+                    "refId": "podinfo",
+                    "datasource": {
+                      "type": "grafana-testdata-datasource",
+                      "uid": "testdata"
+                    },
+                    "scenarioId": "random_walk",
+                    "alias": "podinfo",
+                    "seriesCount": 1,
+                    "min": 5,
+                    "max": 30,
+                    "startValue": 15,
+                    "spread": 1.25
+                  }
+                ],
+                "transformations": [
+                  {
+                    "id": "filterByRefId",
+                    "options": {
+                      "include": "${component}"
+                    }
+                  }
+                ],
+                "fieldConfig": {
+                  "defaults": {
+                    "unit": "reqps"
+                  },
+                  "overrides": []
+                },
+                "options": {
+                  "legend": {
+                    "showLegend": false
+                  }
+                }
+              },
+              {
+                "id": 5,
+                "type": "timeseries",
+                "title": "Latency p95",
+                "datasource": {
+                  "type": "grafana-testdata-datasource",
+                  "uid": "testdata"
+                },
+                "gridPos": {
+                  "x": 12,
+                  "y": 4,
+                  "w": 12,
+                  "h": 8
+                },
+                "targets": [
+                  {
+                    "refId": "guestbook",
+                    "datasource": {
+                      "type": "grafana-testdata-datasource",
+                      "uid": "testdata"
+                    },
+                    "scenarioId": "random_walk",
+                    "alias": "guestbook",
+                    "seriesCount": 1,
+                    "min": 120,
+                    "max": 260,
+                    "startValue": 180,
+                    "spread": 7.0
+                  },
+                  {
+                    "refId": "podinfo",
+                    "datasource": {
+                      "type": "grafana-testdata-datasource",
+                      "uid": "testdata"
+                    },
+                    "scenarioId": "random_walk",
+                    "alias": "podinfo",
+                    "seriesCount": 1,
+                    "min": 15,
+                    "max": 45,
+                    "startValue": 25,
+                    "spread": 1.5
+                  }
+                ],
+                "transformations": [
+                  {
+                    "id": "filterByRefId",
+                    "options": {
+                      "include": "${component}"
+                    }
+                  }
+                ],
+                "fieldConfig": {
+                  "defaults": {
+                    "unit": "ms"
+                  },
+                  "overrides": []
+                },
+                "options": {
+                  "legend": {
+                    "showLegend": false
+                  }
+                }
+              }
+            ]
+          }

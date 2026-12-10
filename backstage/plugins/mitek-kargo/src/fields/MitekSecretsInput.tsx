@@ -88,6 +88,7 @@ function MitekSecretsInput(field: FieldExtensionComponentProps<Record<string, st
       error={!!error || !!field.rawErrors?.length}
     >
       <FormLabel>{field.schema.title}</FormLabel>
+      <FormHelperText>{helperText}</FormHelperText>
       {plan?.region && (
         <Typography variant="caption" color="textSecondary">
           AWS account {plan.accountName} ({plan.accountId}), {plan.region}
@@ -95,9 +96,11 @@ function MitekSecretsInput(field: FieldExtensionComponentProps<Record<string, st
       )}
       {plan?.items.map(s => {
         const ok = !s.missingKeys.length && !s.extraKeys.length;
+        const quoted = s.missingKeys.map(k => `"${k}"`).join(', ');
         let status = 'Exists with all its keys';
-        if (!s.exists) status = 'Not found: enter its keys to create it';
-        else if (s.missingKeys.length) status = `Missing ${s.missingKeys.join(', ')}: enter to add`;
+        if (!s.exists) status = 'Secret not created';
+        else if (s.missingKeys.length > 1) status = `AWS Secret keys ${quoted} are missing`;
+        else if (s.missingKeys.length) status = `AWS Secret key ${quoted} is missing`;
         return (
           <Box key={s.resource} mt={2}>
             <Box display="flex" alignItems="center" style={{ gap: 8 }}>
@@ -106,11 +109,8 @@ function MitekSecretsInput(field: FieldExtensionComponentProps<Record<string, st
               ) : (
                 <RiErrorWarningFill size={18} color={theme.palette.warning.main} />
               )}
-              <Typography variant="subtitle2">{s.resource}</Typography>
+              <Typography variant="subtitle2">{s.awsName}</Typography>
             </Box>
-            <Typography variant="caption" color="textSecondary" component="div">
-              {s.awsName}
-            </Typography>
             <Typography variant="body2">{status}</Typography>
             {s.extraKeys.length > 0 && (
               <Typography variant="body2">
@@ -132,7 +132,6 @@ function MitekSecretsInput(field: FieldExtensionComponentProps<Record<string, st
           </Box>
         );
       })}
-      <FormHelperText>{helperText}</FormHelperText>
     </FormControl>
   );
 }

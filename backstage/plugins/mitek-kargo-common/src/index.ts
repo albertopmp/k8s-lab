@@ -44,9 +44,9 @@ export type MitekStageList = { items: string[] };
  * @public
  */
 export type MitekSecretPlan = {
-  /** Resource name. The form stores each value as `secrets["<resource>/<key>"]`. */
+  /** Resource name, `<component>-<secret>`. The form stores each value as `secrets["<resource>/<key>"]`. */
   resource: string;
-  /** Name in AWS Secrets Manager, `{env}` replaced by the Stage. */
+  /** Name in AWS Secrets Manager: `<stage>/<component>/<secret>`. */
   awsName: string;
   exists: boolean;
   /** Keys in catalog-info that AWS lacks: all of them if the secret doesn't exist. */

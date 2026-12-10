@@ -6,26 +6,27 @@ import {
 } from '@internal/backstage-plugin-mitek-kargo-common';
 import type { MitekKargoClient } from './MitekKargoClient';
 
-/** Resource annotations: name in AWS (`{env}` is the Stage) and comma-separated keys. */
-const NAME_ANNOTATION = 'mitek.io/aws-secret-name';
+/** Resource annotation: the secret's comma-separated key names. */
 const KEYS_ANNOTATION = 'mitek.io/aws-secret-keys';
 
 /**
  * Mock of AWS Secrets Manager until Backstage connects to AWS: secret name →
  * values, in this process's memory, so it resets when the backend restarts.
  * Seeded with guestbook's three cases in every Stage: token is complete,
- * db-credentials lacks `password`, api-key doesn't exist.
+ * db-credentials lacks `password`, api-key is not created.
  */
 const mockAws = new Map<string, Record<string, string>>();
 for (const env of ['dev', 'stg', 'prd']) {
-  mockAws.set(`k8s-lab/${env}/guestbook/token`, { TOKEN: 'mock' });
-  mockAws.set(`k8s-lab/${env}/guestbook/db-credentials`, { username: 'mock' });
+  mockAws.set(`${env}/guestbook/token`, { token: 'mock' });
+  mockAws.set(`${env}/guestbook/db-credentials`, { username: 'mock' });
 }
 
 /**
  * Mitek: the AWS secrets a component depends on (Resources of type
  * `aws-secret` in its dependsOn) and which keys each one lacks in a Stage.
- * The keys in AWS stand for the secret's `mitek/secret-keys` tag.
+ * Resources are named `<component>-<secret>` (unique in the catalog) and
+ * the AWS secret `<stage>/<component>/<secret>`. The keys in AWS stand for
+ * the secret's `mitek/secret-keys` tag.
  */
 export async function planSecrets(
   catalog: CatalogService,
@@ -39,6 +40,7 @@ export async function planSecrets(
   if (!entity || !project) {
     throw new Error(`${entityRef} is not in the catalog or has no ${MITEK_KARGO_PROJECT_ANNOTATION} annotation`);
   }
+  const component = entity.metadata.name;
   const stageAnnotations = await kargo.getStageAnnotations(project, stage);
 
   const entityRefs = (entity.relations ?? [])
@@ -54,10 +56,11 @@ export async function planSecrets(
       .filter(e => e?.spec?.type === 'aws-secret')
       .map(e => {
         const resource = e!.metadata.name;
-        const annotations = e!.metadata.annotations ?? {};
-        if (!annotations[NAME_ANNOTATION]) throw new Error(`${resource} has no ${NAME_ANNOTATION} annotation`);
-        const awsName = annotations[NAME_ANNOTATION].replace('{env}', stage);
-        const keys = (annotations[KEYS_ANNOTATION] ?? '').split(',').map(k => k.trim()).filter(Boolean);
+        if (!resource.startsWith(`${component}-`)) {
+          throw new Error(`Secret ${resource} must be named ${component}-<secret>`);
+        }
+        const awsName = `${stage}/${component}/${resource.slice(component.length + 1)}`;
+        const keys = (e!.metadata.annotations?.[KEYS_ANNOTATION] ?? '').split(',').map(k => k.trim()).filter(Boolean);
         const existing = mockAws.get(awsName);
         const existingKeys = Object.keys(existing ?? {});
         return {

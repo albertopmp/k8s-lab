@@ -24,20 +24,19 @@ spec:
     - resource:guestbook-token
     - resource:guestbook-api-key
 ---
-# AWS Secrets Manager secrets guestbook reads. The Kargo promotion template
-# creates them (or adds missing keys) before promoting: {env} in the name is
-# the Kargo Stage, and keys lists the key names (never values).
+# AWS Secrets Manager secrets guestbook reads. Resource guestbook-<secret> is
+# the AWS secret <stage>/guestbook/<secret> (e.g. stg/guestbook/db-credentials).
+# The Kargo promotion template creates them (or adds missing keys) before
+# promoting. keys lists the key names, never values.
 apiVersion: backstage.io/v1alpha1
 kind: Resource
 metadata:
   name: guestbook-db-credentials
-  description: Database credentials for guestbook, stored in AWS Secrets Manager.
+  description: Database credentials for guestbook.
   annotations:
-    mitek.io/aws-secret-name: k8s-lab/{env}/guestbook/db-credentials
     mitek.io/aws-secret-keys: username,password
 spec:
   type: aws-secret
-  # Team responsible for rotating it.
   owner: guests
   system: k8s-lab
 ---
@@ -45,10 +44,9 @@ apiVersion: backstage.io/v1alpha1
 kind: Resource
 metadata:
   name: guestbook-token
-  description: Token for guestbook, stored in AWS Secrets Manager.
+  description: Token for guestbook.
   annotations:
-    mitek.io/aws-secret-name: k8s-lab/{env}/guestbook/token
-    mitek.io/aws-secret-keys: TOKEN
+    mitek.io/aws-secret-keys: token
 spec:
   type: aws-secret
   owner: guests
@@ -58,10 +56,9 @@ apiVersion: backstage.io/v1alpha1
 kind: Resource
 metadata:
   name: guestbook-api-key
-  description: API key for guestbook, stored in AWS Secrets Manager.
+  description: API key for guestbook.
   annotations:
-    mitek.io/aws-secret-name: k8s-lab/{env}/guestbook/api-key
-    mitek.io/aws-secret-keys: API_KEY
+    mitek.io/aws-secret-keys: api-key
 spec:
   type: aws-secret
   owner: guests

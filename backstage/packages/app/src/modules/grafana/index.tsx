@@ -12,7 +12,9 @@ import {
  * dashboards matching grafana/dashboard-selector on top, and the dashboard in
  * grafana/overview-dashboard embedded below. Shown on entities with either
  * annotation. The embedded dashboard's iframe has no height of its own (about
- * 150px), so it gets a fixed-height box.
+ * 150px), so it gets a fixed-height box: 1180px fits the whole Service
+ * overview dashboard in kiosk mode (it renders 1166px tall; Grafana rows have a
+ * fixed height, so it doesn't change with the width).
  */
 const grafanaContent = EntityContentBlueprint.make({
   params: {
@@ -24,7 +26,7 @@ const grafanaContent = EntityContentBlueprint.make({
     loader: async () => (
       <>
         <EntityGrafanaDashboardsCard />
-        <div style={{ height: 600, marginTop: 24 }}>
+        <div style={{ height: 1180, marginTop: 24 }}>
           <EntityDashboardViewer />
         </div>
       </>

@@ -1,5 +1,5 @@
 app:
-  title: K8s Lab Backstage
+  title: Mitek Systems
   baseUrl: http://localhost:7007
 
   # Enable all packages by default, this will discover packages from packages/app/package.json

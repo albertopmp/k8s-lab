@@ -7,6 +7,7 @@ import { catalogApiRef } from '@backstage/plugin-catalog-react';
 import {
   MITEK_KARGO_PROJECT_ANNOTATION,
   type MitekFreightList,
+  type MitekSecretsPlan,
   type MitekStageList,
 } from '@internal/backstage-plugin-mitek-kargo-common';
 
@@ -51,6 +52,12 @@ export function useMitekKargo() {
         `/projects/${project}/freight/${encodeURIComponent(freight)}/stages`,
       );
       return body.items;
+    },
+
+    /** The component's AWS secrets and the keys each one lacks in the Stage. */
+    async planSecrets(entityRef: string, stage: string) {
+      const query = new URLSearchParams({ entityRef, stage });
+      return get<MitekSecretsPlan>(`/secrets?${query}`);
     },
   };
 }

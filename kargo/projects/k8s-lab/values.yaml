@@ -20,6 +20,13 @@ stages:
   - dev
   - stg
   - prd
+# AWS account and region each Stage deploys to (invented values for the lab),
+# set as mitek.io/aws-* annotations on the Stage. Backstage's Kargo
+# promotion template reads them when creating the Stage's AWS secrets.
+aws:
+  dev: { accountName: development, accountId: "111111111111", region: us-east-1 }
+  stg: { accountName: staging, accountId: "222222222222", region: us-east-1 }
+  prd: { accountName: production, accountId: "123456789012", region: us-east-1 }
 # Stages that promote new Freight automatically. The others only change
 # through a manual promotion (Backstage's Kargo promote template or the Kargo
 # UI), so a manual promotion of older Freight isn't replaced again.

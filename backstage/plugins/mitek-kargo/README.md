@@ -14,8 +14,12 @@ Scaffolder fields:
   each one runs. Stores the Freight name.
 - `MitekStagePicker`: the Stages the chosen Freight can be promoted to
   (`ui:options.entityField`, `ui:options.freightField`, default `freight`).
+- `MitekSecretsInput`: the component's AWS secrets in the chosen Stage
+  (`ui:options.stageField`, default `stage`): a green check if a secret has
+  all its keys, else a warning and a password field per missing key. Values
+  go to `secrets["<resource>/<key>"]`, never the form data.
 
-Both use `KargoSelect` (loading, errors, empty states) and `useMitekKargo`
+The pickers use `KargoSelect` (loading, errors, empty states) and `useMitekKargo`
 (calls to `mitek-kargo-backend`). The Kargo Project comes from the component's
 `kargo/project` annotation; the Warehouse is the component's name. Installed
 through app feature discovery (`app.packages: all`).

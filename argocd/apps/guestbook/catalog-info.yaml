@@ -22,21 +22,21 @@ spec:
   dependsOn:
     - resource:guestbook-db-credentials
     - resource:guestbook-token
+    - resource:guestbook-api-key
 ---
-# An AWS Secrets Manager secret guestbook reads. Only the AWS secret is
-# modeled: its keys, and the Kubernetes Secrets External Secrets Operator
-# creates from them, are defined by ExternalSecret manifests in Git. No
-# secret values (or key names) belong in the catalog.
+# AWS Secrets Manager secrets guestbook reads. The Kargo promotion template
+# creates them (or adds missing keys) before promoting: {env} in the name is
+# the Kargo Stage, and keys lists the key names (never values).
 apiVersion: backstage.io/v1alpha1
 kind: Resource
 metadata:
   name: guestbook-db-credentials
   description: Database credentials for guestbook, stored in AWS Secrets Manager.
   annotations:
-    # Name of the secret in AWS Secrets Manager; {env} is dev, stg or prd.
-    k8s-lab/aws-secret-name: k8s-lab/{env}/guestbook/db-credentials
+    mitek.io/aws-secret-name: k8s-lab/{env}/guestbook/db-credentials
+    mitek.io/aws-secret-keys: username,password
 spec:
-  type: secret
+  type: aws-secret
   # Team responsible for rotating it.
   owner: guests
   system: k8s-lab
@@ -47,10 +47,22 @@ metadata:
   name: guestbook-token
   description: Token for guestbook, stored in AWS Secrets Manager.
   annotations:
-    # Name of the secret in AWS Secrets Manager; {env} is dev, stg or prd.
-    k8s-lab/aws-secret-name: k8s-lab/{env}/guestbook/token
+    mitek.io/aws-secret-name: k8s-lab/{env}/guestbook/token
+    mitek.io/aws-secret-keys: TOKEN
 spec:
-  type: secret
-  # Team responsible for rotating it.
+  type: aws-secret
+  owner: guests
+  system: k8s-lab
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: guestbook-api-key
+  description: API key for guestbook, stored in AWS Secrets Manager.
+  annotations:
+    mitek.io/aws-secret-name: k8s-lab/{env}/guestbook/api-key
+    mitek.io/aws-secret-keys: API_KEY
+spec:
+  type: aws-secret
   owner: guests
   system: k8s-lab

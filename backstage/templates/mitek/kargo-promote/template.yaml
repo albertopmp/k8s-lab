@@ -1,10 +1,11 @@
 apiVersion: scaffolder.backstage.io/v1beta3
-# Mitek custom template: promotes a component's Kargo Freight to a Stage.
+# Mitek custom template: creates a component's missing AWS secrets for a
+# Stage, then promotes one of its Kargo Freight there.
 kind: Template
 metadata:
   name: mitek-kargo-promote
   title: Kargo promotion
-  description: Promote one of a component's Kargo Freight to a Stage and wait until the Promotion finishes.
+  description: Create a component's missing AWS secrets for a Stage, then promote one of its Kargo Freight there and wait until the Promotion finishes.
   tags:
     - mitek
     - kargo
@@ -46,20 +47,27 @@ spec:
           ui:options:
             entityField: component
             freightField: freight
-        # Key/value pairs for each secret the component depends on (Resources
-        # of type secret), each showing its AWS name for the Stage. Pairs go
-        # to `secrets.<resource name>` as a JSON object string, not the form
-        # (which only keeps key names); no step writes them yet.
+        # The AWS secrets the component depends on (Resources of type
+        # aws-secret) as they stand in the Stage, asking a value for each
+        # missing key. Values go to `secrets["<resource>/<key>"]`, not the
+        # form (which only keeps key names); the secrets step writes them.
         secrets:
-          title: Secrets
+          title: AWS secrets
           type: object
-          description: Keys and values of the secrets the component depends on.
+          description: AWS secrets the component depends on, for the chosen Stage.
           ui:field: MitekSecretsInput
           ui:options:
             entityField: component
             stageField: stage
 
   steps:
+    - id: secrets
+      name: Create or update the AWS secrets
+      action: mitek:aws:secrets:sync
+      input:
+        entityRef: ${{ parameters.component }}
+        stage: ${{ parameters.stage }}
+
     - id: promote
       name: Promote with Kargo
       action: mitek:kargo:promote

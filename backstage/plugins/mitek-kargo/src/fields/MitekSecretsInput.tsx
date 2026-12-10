@@ -1,111 +1,84 @@
 import { useEffect, useState } from 'react';
-import { useApi } from '@backstage/frontend-plugin-api';
-import { catalogApiRef } from '@backstage/plugin-catalog-react';
 import {
   type FieldExtensionComponentProps,
   useTemplateSecrets,
 } from '@backstage/plugin-scaffolder-react';
 import { createFormField } from '@backstage/plugin-scaffolder-react/alpha';
+import type { MitekSecretsPlan } from '@internal/backstage-plugin-mitek-kargo-common';
 import Box from '@material-ui/core/Box';
-import Button from '@material-ui/core/Button';
 import FormControl from '@material-ui/core/FormControl';
 import FormHelperText from '@material-ui/core/FormHelperText';
 import FormLabel from '@material-ui/core/FormLabel';
-import IconButton from '@material-ui/core/IconButton';
-import InputAdornment from '@material-ui/core/InputAdornment';
 import TextField from '@material-ui/core/TextField';
 import Typography from '@material-ui/core/Typography';
-import { RiAddLine, RiDeleteBinLine, RiEyeLine, RiEyeOffLine } from '@remixicon/react';
+import { useTheme } from '@material-ui/core/styles';
+import { RiCheckboxCircleFill, RiErrorWarningFill } from '@remixicon/react';
+import { useMitekKargo } from '../useMitekKargo';
 import { formValue } from './KargoSelect';
 
 type Options = { entityField?: string; stageField?: string };
-type Secret = { name: string; awsName?: string };
-type Row = { key: string; value: string; visible?: boolean };
-
-/** Name of the secret in AWS Secrets Manager, `{env}` being the Stage. */
-const AWS_SECRET_NAME_ANNOTATION = 'k8s-lab/aws-secret-name';
-
-const emptyRow = (): Row => ({ key: '', value: '' });
-const filled = (r: Row) => !!r.key && !!r.value;
 
 /**
- * Mitek: key/value pairs for each secret (Resource of type `secret`) the
- * component in another field depends on (`ui:options.entityField` /
+ * Mitek: the AWS secrets the component in another field depends on, as they
+ * stand in the Stage chosen in another field (`ui:options.entityField` /
  * `stageField`, defaults `component` / `stage`).
  *
- * Each secret's pairs go to the task's secrets as a JSON object string,
- * `secrets.<resource name>` = `{"KEY":"value",...}`, never into the form data,
- * so they are not shown or stored with the task; the form data only lists the
- * key names. It stays empty until every secret has at least one complete pair
- * and no half-filled ones, so mark the field `required` to require that.
+ * A green check marks a secret with all its keys; a warning, one that doesn't
+ * exist, lacks keys, or has keys no longer in catalog-info. Each missing key
+ * gets a password field. Values go to the task's secrets as
+ * `secrets["<resource>/<key>"]`, never into the form data, so they are not
+ * shown or stored with the task. The form data lists the keys to write and
+ * stays empty until every missing key has a value: mark the field `required`.
  */
 function MitekSecretsInput(field: FieldExtensionComponentProps<Record<string, string[]>, Options>) {
-  const catalogApi = useApi(catalogApiRef);
+  const kargo = useMitekKargo();
+  const theme = useTheme();
   const { setSecrets } = useTemplateSecrets();
   const options = field.uiSchema['ui:options'];
   const entityRef = formValue(field, options?.entityField ?? 'component');
   const stage = formValue(field, options?.stageField ?? 'stage');
-  const [list, setList] = useState<Secret[]>(); // undefined while loading
-  const [rows, setRows] = useState<Record<string, Row[]>>({});
+  const [plan, setPlan] = useState<MitekSecretsPlan>(); // undefined while loading
+  const [values, setValues] = useState<Record<string, string>>({}); // "<resource>/<key>" → value
   const [error, setError] = useState<string>();
 
   useEffect(() => {
-    setList(undefined);
+    setPlan(undefined);
+    setValues({});
     setError(undefined);
-    if (!entityRef) return undefined;
+    if (!entityRef || !stage) return undefined;
 
     let current = true;
-    (async () => {
-      const entity = await catalogApi.getEntityByRef(entityRef);
-      const entityRefs = (entity?.relations ?? [])
-        .filter(r => r.type === 'dependsOn' && r.targetRef.startsWith('resource:'))
-        .map(r => r.targetRef);
-      const { items } = await catalogApi.getEntitiesByRefs({ entityRefs });
-      return items
-        .filter(e => e?.spec?.type === 'secret')
-        .map(e => ({
-          name: e!.metadata.name,
-          awsName: e!.metadata.annotations?.[AWS_SECRET_NAME_ANNOTATION],
-        }));
-    })()
-      .then(result => {
-        if (!current) return;
-        setList(result);
-        setRows(Object.fromEntries(result.map(s => [s.name, [emptyRow()]])));
-      })
+    kargo
+      .planSecrets(entityRef, stage)
+      .then(result => current && setPlan(result))
       .catch((e: Error) => current && setError(e.message));
     return () => {
       current = false;
     };
-  }, [entityRef, catalogApi]);
+    // `kargo` is a new object every render; the two fields say when to reload.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [entityRef, stage]);
 
-  /** Replaces a secret's rows and its value in the task's secrets. */
-  const update = (name: string, next: Row[]) => {
-    setRows(prev => ({ ...prev, [name]: next }));
-    const pairs = Object.fromEntries(next.filter(filled).map(r => [r.key, r.value]));
-    setSecrets({ [name]: JSON.stringify(pairs) });
+  const setValue = (id: string, value: string) => {
+    setValues(prev => ({ ...prev, [id]: value }));
+    setSecrets({ [id]: value });
   };
 
-  // Form data: each secret's key names once all of them are complete, else empty.
+  // Form data: the keys to write per secret, once every one has a value.
   const { formData, onChange } = field;
-  const complete =
-    !!list &&
-    list.every(s => {
-      const r = rows[s.name] ?? [];
-      return r.some(filled) && r.every(x => filled(x) || (!x.key && !x.value));
-    });
-  const keys = complete
-    ? Object.fromEntries(list!.map(s => [s.name, rows[s.name].filter(filled).map(r => r.key)]))
-    : undefined;
+  const keys =
+    plan && plan.items.every(s => s.missingKeys.every(k => values[`${s.resource}/${k}`]))
+      ? Object.fromEntries(plan.items.map(s => [s.resource, s.missingKeys]))
+      : undefined;
   useEffect(() => {
     if (JSON.stringify(keys) !== JSON.stringify(formData)) onChange(keys);
   }, [keys, formData, onChange]);
 
   let helperText = field.schema.description;
   if (error) helperText = error;
-  else if (!entityRef) helperText = 'Select a component first';
-  else if (!list) helperText = "Loading the component's secrets…";
-  else if (list.length === 0) helperText = 'This component depends on no secrets';
+  else if (!entityRef || !stage) helperText = 'Select a component and Stage first';
+  else if (!plan) helperText = "Checking the component's secrets in AWS…";
+  else if (plan.items.length === 0) helperText = 'This component depends on no AWS secrets';
 
   return (
     <FormControl
@@ -115,67 +88,47 @@ function MitekSecretsInput(field: FieldExtensionComponentProps<Record<string, st
       error={!!error || !!field.rawErrors?.length}
     >
       <FormLabel>{field.schema.title}</FormLabel>
-      {list?.map(s => {
-        const secretRows = rows[s.name] ?? [];
-        const set = (i: number, change: Partial<Row>) =>
-          update(s.name, secretRows.map((r, j) => (j === i ? { ...r, ...change } : r)));
+      {plan?.region && (
+        <Typography variant="caption" color="textSecondary">
+          AWS account {plan.accountName} ({plan.accountId}), {plan.region}
+        </Typography>
+      )}
+      {plan?.items.map(s => {
+        const ok = !s.missingKeys.length && !s.extraKeys.length;
+        let status = 'Exists with all its keys';
+        if (!s.exists) status = 'Not found: enter its keys to create it';
+        else if (s.missingKeys.length) status = `Missing ${s.missingKeys.join(', ')}: enter to add`;
         return (
-          <Box key={s.name} mt={2}>
-            <Typography variant="subtitle2">{s.name}</Typography>
-            {s.awsName && (
-              <Typography variant="caption" color="textSecondary">
-                {stage ? s.awsName.replace('{env}', stage) : s.awsName}
+          <Box key={s.resource} mt={2}>
+            <Box display="flex" alignItems="center" style={{ gap: 8 }}>
+              {ok ? (
+                <RiCheckboxCircleFill size={18} color={theme.palette.success.main} />
+              ) : (
+                <RiErrorWarningFill size={18} color={theme.palette.warning.main} />
+              )}
+              <Typography variant="subtitle2">{s.resource}</Typography>
+            </Box>
+            <Typography variant="caption" color="textSecondary" component="div">
+              {s.awsName}
+            </Typography>
+            <Typography variant="body2">{status}</Typography>
+            {s.extraKeys.length > 0 && (
+              <Typography variant="body2">
+                Keys no longer in catalog-info are kept: {s.extraKeys.join(', ')}
               </Typography>
             )}
-            {secretRows.map((r, i) => (
-              <Box key={i} display="flex" alignItems="center" style={{ gap: 8 }}>
-                <TextField
-                  label="Key"
-                  margin="dense"
-                  autoComplete="off"
-                  style={{ flex: 1 }}
-                  value={r.key}
-                  onChange={e => set(i, { key: e.target.value })}
-                />
-                <TextField
-                  label="Value"
-                  margin="dense"
-                  autoComplete="off"
-                  type={r.visible ? 'text' : 'password'}
-                  style={{ flex: 2 }}
-                  value={r.value}
-                  onChange={e => set(i, { value: e.target.value })}
-                  InputProps={{
-                    endAdornment: (
-                      <InputAdornment position="end">
-                        <IconButton
-                          size="small"
-                          aria-label={r.visible ? 'Hide value' : 'Show value'}
-                          onClick={() => set(i, { visible: !r.visible })}
-                        >
-                          {r.visible ? <RiEyeOffLine size={18} /> : <RiEyeLine size={18} />}
-                        </IconButton>
-                      </InputAdornment>
-                    ),
-                  }}
-                />
-                <IconButton
-                  size="small"
-                  aria-label="Remove key"
-                  disabled={secretRows.length === 1}
-                  onClick={() => update(s.name, secretRows.filter((_, j) => j !== i))}
-                >
-                  <RiDeleteBinLine size={18} />
-                </IconButton>
-              </Box>
+            {s.missingKeys.map(key => (
+              <TextField
+                key={key}
+                label={key}
+                type="password"
+                autoComplete="new-password"
+                margin="dense"
+                fullWidth
+                value={values[`${s.resource}/${key}`] ?? ''}
+                onChange={e => setValue(`${s.resource}/${key}`, e.target.value)}
+              />
             ))}
-            <Button
-              size="small"
-              startIcon={<RiAddLine size={16} />}
-              onClick={() => update(s.name, [...secretRows, emptyRow()])}
-            >
-              Add key
-            </Button>
           </Box>
         );
       })}

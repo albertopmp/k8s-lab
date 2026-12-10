@@ -14,6 +14,11 @@ metadata:
   namespace: {{ $.Values.project }}
   annotations:
     argocd.argoproj.io/sync-wave: "1"
+    {{- with index $.Values.aws . }}
+    mitek.io/aws-account-name: {{ .accountName }}
+    mitek.io/aws-account-id: {{ .accountId | quote }}
+    mitek.io/aws-region: {{ .region }}
+    {{- end }}
 spec:
   requestedFreight:
   {{- range $.Values.apps }}

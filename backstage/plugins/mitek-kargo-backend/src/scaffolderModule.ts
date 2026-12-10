@@ -4,8 +4,9 @@ import { notificationService } from '@backstage/plugin-notifications-node';
 import { scaffolderActionsExtensionPoint } from '@backstage/plugin-scaffolder-node';
 import { MitekKargoClient } from './MitekKargoClient';
 import { createPromoteAction } from './promoteAction';
+import { createSyncSecretsAction } from './syncSecretsAction';
 
-/** Mitek: adds the `mitek:kargo:promote` action to the scaffolder. */
+/** Mitek: adds the `mitek:kargo:promote` and `mitek:aws:secrets:sync` actions to the scaffolder. */
 export const mitekKargoScaffolderModule = createBackendModule({
   pluginId: 'scaffolder',
   moduleId: 'mitek-kargo',
@@ -18,8 +19,10 @@ export const mitekKargoScaffolderModule = createBackendModule({
         actions: scaffolderActionsExtensionPoint,
       },
       async init({ config, catalog, notifications, actions }) {
+        const client = MitekKargoClient.fromConfig(config);
         actions.addActions(
-          createPromoteAction(MitekKargoClient.fromConfig(config), catalog, notifications),
+          createSyncSecretsAction(client, catalog),
+          createPromoteAction(client, catalog, notifications),
         );
       },
     });

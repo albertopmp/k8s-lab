@@ -1,4 +1,5 @@
 import { coreServices, createBackendPlugin } from '@backstage/backend-plugin-api';
+import { catalogServiceRef } from '@backstage/plugin-catalog-node';
 import { MitekKargoClient } from './MitekKargoClient';
 import { createRouter } from './router';
 
@@ -14,11 +15,13 @@ export const mitekKargoPlugin = createBackendPlugin({
         config: coreServices.rootConfig,
         logger: coreServices.logger,
         httpRouter: coreServices.httpRouter,
+        httpAuth: coreServices.httpAuth,
+        catalog: catalogServiceRef,
       },
-      async init({ config, logger, httpRouter }) {
+      async init({ config, logger, httpRouter, httpAuth, catalog }) {
         const client = MitekKargoClient.fromConfig(config);
         if (!client) logger.warn('Kargo is not configured; /api/mitek-kargo returns 503');
-        httpRouter.use(createRouter(client, logger));
+        httpRouter.use(createRouter(client, logger, catalog, httpAuth));
       },
     });
   },

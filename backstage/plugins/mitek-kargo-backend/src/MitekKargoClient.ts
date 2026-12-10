@@ -18,7 +18,7 @@ type KargoFreight = {
 };
 
 type KargoStage = {
-  metadata: { name: string };
+  metadata: { name: string; annotations?: Record<string, string> };
   spec: { requestedFreight?: { sources?: { stages?: string[] } }[] };
 };
 
@@ -97,6 +97,13 @@ export class MitekKargoClient {
     return promotable;
   }
 
+  /** A Stage's annotations, e.g. the AWS account and region it deploys to. */
+  async getStageAnnotations(project: string, stage: string): Promise<Record<string, string>> {
+    const found = (await this.listStages(project)).find(s => s.metadata.name === stage);
+    if (!found) throw new MitekKargoError(`Could not find Stage ${stage} in Kargo project ${project}`, 404);
+    return found.metadata.annotations ?? {};
+  }
+
   /** Starts promoting a Freight to a Stage; Kargo rejects invalid ones. */
   async promote(project: string, stage: string, freight: string): Promise<MitekPromotion> {
     const body = await this.request<KargoPromotion>(
@@ -167,12 +174,8 @@ export class MitekKargoClient {
    * dev (fed by Warehouses), then stg (fed by dev), then prd (fed by stg).
    */
   private async listStagesInOrder(project: string): Promise<string[]> {
-    const body = await this.request<{ items?: KargoStage[] }>(
-      `/projects/${encodeURIComponent(project)}/stages`,
-      `list Stages in ${project}`,
-    );
     const upstream = new Map(
-      (body.items ?? []).map(s => [
+      (await this.listStages(project)).map(s => [
         s.metadata.name,
         (s.spec.requestedFreight ?? []).flatMap(r => r.sources?.stages ?? []),
       ]),
@@ -188,6 +191,14 @@ export class MitekKargoClient {
       remaining = remaining.filter(s => !next.includes(s));
     }
     return ordered;
+  }
+
+  private async listStages(project: string): Promise<KargoStage[]> {
+    const body = await this.request<{ items?: KargoStage[] }>(
+      `/projects/${encodeURIComponent(project)}/stages`,
+      `list Stages in ${project}`,
+    );
+    return body.items ?? [];
   }
 
   /** Calls the Kargo API; `action` describes the call for error messages. */

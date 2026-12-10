@@ -36,3 +36,34 @@ export type MitekFreightList = { items: MitekFreight[] };
  * @public
  */
 export type MitekStageList = { items: string[] };
+
+/**
+ * A component's AWS secret (catalog Resource of type `aws-secret`), as it
+ * stands in a Kargo Stage.
+ *
+ * @public
+ */
+export type MitekSecretPlan = {
+  /** Resource name. The form stores each value as `secrets["<resource>/<key>"]`. */
+  resource: string;
+  /** Name in AWS Secrets Manager, `{env}` replaced by the Stage. */
+  awsName: string;
+  exists: boolean;
+  /** Keys in catalog-info that AWS lacks: all of them if the secret doesn't exist. */
+  missingKeys: string[];
+  /** Keys in AWS no longer in catalog-info. They are kept: warning only. */
+  extraKeys: string[];
+};
+
+/**
+ * Response of `GET /secrets?entityRef=&stage=`: the Stage's AWS account and
+ * region (from its `mitek.io/aws-*` annotations) and the component's secrets.
+ *
+ * @public
+ */
+export type MitekSecretsPlan = {
+  accountName?: string;
+  accountId?: string;
+  region?: string;
+  items: MitekSecretPlan[];
+};

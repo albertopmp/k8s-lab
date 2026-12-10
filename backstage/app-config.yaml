@@ -139,6 +139,13 @@ app:
         config:
           type: content
 
+    # Main column below Relations: dependencies, subcomponents, then APIs.
+    - entity-card:catalog/depends-on-components
+    - entity-card:catalog/depends-on-resources
+    - entity-card:catalog/has-subcomponents
+    - entity-card:api-docs/provided-apis
+    - entity-card:api-docs/consumed-apis
+
     # Mitek custom: "Promote with Kargo" button (plugins/mitek-kargo) that opens
     # the Kargo promotion template with the component preselected. Right
     # column, above the GitHub Actions card, on components managed by Kargo.

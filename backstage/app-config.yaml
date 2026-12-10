@@ -175,6 +175,8 @@ backend:
     # host: 127.0.0.1
   csp:
     connect-src: ["'self'", 'http:', 'https:']
+    # Grafana plugin: allow embedding dashboards from the lab's Grafana.
+    frame-src: ["'self'", 'http://localhost:3000']
     # Content-Security-Policy directives follow the Helmet format: https://helmetjs.github.io/#reference
     # Default Helmet Content-Security-Policy values can be removed by setting the key to false
   cors:

@@ -169,8 +169,9 @@ app:
     - entity-card:grafana/dashboards: false
     - entity-card:grafana/alerts: false
 
+# Shown in page titles, e.g. the catalog's "Mitek Systems Catalog".
 organization:
-  name: My Company
+  name: Mitek Systems
 
 backend:
   baseUrl: http://localhost:7007

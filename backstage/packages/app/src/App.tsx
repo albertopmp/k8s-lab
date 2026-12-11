@@ -7,6 +7,7 @@ import grafanaPlugin from '@backstage-community/plugin-grafana/alpha';
 import catalogPlugin from '@backstage/plugin-catalog/alpha';
 import { navModule } from './modules/nav';
 import { grafanaModule } from './modules/grafana';
+import { mitekJiraPlugin } from './modules/jira';
 
 export default createApp({
   features: [
@@ -17,5 +18,6 @@ export default createApp({
     githubActionsPlugin,
     grafanaPlugin,
     grafanaModule,
+    mitekJiraPlugin,
   ],
 });

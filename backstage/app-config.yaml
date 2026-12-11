@@ -101,7 +101,7 @@ app:
           defaultContentOrder: natural
 
     # Tab order follows the order of these entity-content entries:
-    # Overview > Documentation > ArgoCD > Grafana > GitHub Actions
+    # Overview > Documentation > ArgoCD > Grafana > Jira > GitHub Actions
 
     # Overview
     - entity-content:catalog/overview:
@@ -120,6 +120,25 @@ app:
     # Grafana (packages/app/src/modules/grafana): dashboard links on top, the
     # embedded dashboard below. Only on entities with a grafana/* annotation.
     - entity-content:grafana
+
+    # Mitek custom: Jira tab (packages/app/src/modules/jira) on components.
+    # Runs jql with {{component}} replaced by the component's name: one card
+    # per severity (values of severityField, exact text) with its count, and
+    # a searchable, sortable table with the Key column plus these columns.
+    - entity-content:mitek-jira:
+        config:
+          jql: component = "{{component}}" AND statusCategory != Done ORDER BY created DESC
+          jiraUrl: ${JIRA_URL}
+          severityField: customfield_10000
+          severities: [Critical, Severe, High, Medium, Low]
+          columns:
+            - { field: summary, title: Summary }
+            - { field: customfield_10000, title: Severity }
+            - { field: status, title: Status }
+            - { field: priority, title: Priority }
+            - { field: assignee, title: Assignee }
+            - { field: created, title: Created }
+            - { field: updated, title: Updated }
 
     # GitHub Actions (standalone tab, last)
     - entity-content:github-actions
@@ -253,6 +272,13 @@ proxy:
     # lab's Grafana lets anyone in as a Viewer, so no token is needed.
     '/grafana/api':
       target: http://grafana-prd.apps-prd.svc.cluster.local
+    # Mitek Jira tab: Jira Cloud REST API, read-only. JIRA_URL and JIRA_AUTH
+    # (base64 of `email:api-token`) come from the backstage-jira Secret.
+    '/jira':
+      target: ${JIRA_URL}/rest/api/3
+      allowedMethods: ['GET']
+      headers:
+        Authorization: Basic ${JIRA_AUTH}
 
 # Reference documentation http://backstage.io/docs/features/techdocs/configuration
 # Note: After experimenting with basic setup, use CI/CD to generate docs

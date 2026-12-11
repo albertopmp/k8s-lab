@@ -94,6 +94,7 @@ app:
           groups:
             - overview:
                 title: Overview
+            # API docs (Definition tab on API pages)
             - documentation:
                 title: Documentation
             - deployment:
@@ -101,17 +102,12 @@ app:
           defaultContentOrder: natural
 
     # Tab order follows the order of these entity-content entries:
-    # Overview > Documentation > ArgoCD > Grafana > Jira > GitHub Actions
+    # Overview > ArgoCD > Grafana > GitHub Actions > VULNV2 (Jira)
 
     # Overview
     - entity-content:catalog/overview:
         config:
           group: overview
-
-    # Documentation
-    - entity-content:techdocs:
-        config:
-          group: documentation
 
     # ArgoCD (both contents already default to the "deployment" group)
     - entity-content:backstage-community-argocd/deployment-lifecycle
@@ -121,27 +117,32 @@ app:
     # embedded dashboard below. Only on entities with a grafana/* annotation.
     - entity-content:grafana
 
+    # GitHub Actions (standalone tab)
+    - entity-content:github-actions
+
     # Mitek custom: Jira tab (packages/app/src/modules/jira) on components.
     # Runs jql with {{component}} replaced by the component's name: one card
     # per severity (values of severityField, exact text) with its count, and
     # a searchable, sortable table with the Key column plus these columns.
     - entity-content:mitek-jira:
         config:
-          jql: component = "{{component}}" AND statusCategory != Done ORDER BY created DESC
+          # One condition per line; strings in double quotes.
+          jql: >-
+            project = Vulnerabilities-V2
+            AND "[VULNV2] Repository[Labels]" = "tiden-proxy"
+            AND Status NOT IN ("Deployed", "False Positive", "Excepted", "Compensating Control", "Waiting On Vendor")
+            ORDER BY duedate ASC
           jiraUrl: ${JIRA_URL}
-          severityField: customfield_10000
-          severities: [Critical, Severe, High, Medium, Low]
+          severityField: customfield_12900
+          severities: [1.Critical, 2.Severe, 3.High, 4.Medium, 5.Low]
           columns:
-            - { field: summary, title: Summary }
-            - { field: customfield_10000, title: Severity }
-            - { field: status, title: Status }
-            - { field: priority, title: Priority }
+            - { field: customfield_12902, title: CVE }
+            - { field: customfield_12900, title: Severity }
+            - { field: customfield_13074, title: Score }
+            - { field: customfield_13403, title: Public exploit }
+            - { field: customfield_19580, title: Prod }
+            - { field: duedate, title: Due date }
             - { field: assignee, title: Assignee }
-            - { field: created, title: Created }
-            - { field: updated, title: Updated }
-
-    # GitHub Actions (standalone tab, last)
-    - entity-content:github-actions
 
     # Hide the APIs tab on Component pages
     - entity-content:api-docs/apis: false
@@ -279,17 +280,6 @@ proxy:
       allowedMethods: ['GET']
       headers:
         Authorization: Basic ${JIRA_AUTH}
-
-# Reference documentation http://backstage.io/docs/features/techdocs/configuration
-# Note: After experimenting with basic setup, use CI/CD to generate docs
-# and an external cloud storage when deploying TechDocs for production use-case.
-# https://backstage.io/docs/features/techdocs/how-to-guides#how-to-migrate-from-techdocs-basic-to-recommended-deployment-approach
-techdocs:
-  builder: 'local' # Alternatives - 'external'
-  generator:
-    runIn: 'docker' # Alternatives - 'local'
-  publisher:
-    type: 'local' # Alternatives - 'googleGcs' or 'awsS3'. Read documentation for using alternatives.
 
 auth:
   # see https://backstage.io/docs/auth/ to learn about auth providers

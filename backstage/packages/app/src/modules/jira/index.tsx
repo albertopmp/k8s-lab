@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import { z } from 'zod/v4';
 import {
   createFrontendPlugin,
-  discoveryApiRef,
   fetchApiRef,
   useApi,
 } from '@backstage/frontend-plugin-api';
@@ -12,138 +11,127 @@ import {
   Card,
   CardBody,
   CardHeader,
+  Cell,
   CellText,
-  ColumnConfig,
   Flex,
   Grid,
+  Link,
   SearchField,
-  SortDescriptor,
   Table,
   Text,
   useTable,
 } from '@backstage/ui';
 
-type Issue = { id: string; fields: Record<string, any> };
-type Config = {
-  jql: string;
-  jiraUrl: string;
-  severityField: string;
-  severities: string[];
-  columns: { field: string; title: string }[];
-};
+/** The tab's config in app-config (entity-content:mitek-jira). */
+const configSchema = z.object({
+  jql: z.string(),
+  jiraUrl: z.string(),
+  severityField: z.string(),
+  severities: z.array(z.string()),
+  columns: z.array(z.object({ field: z.string(), title: z.string() })),
+});
+type Config = z.infer<typeof configSchema>;
 
-// Display text of a Jira field value: user, option, status, date, list...
+/** An issue as table row: its key as id, plus each field's display text. */
+type Row = { id: string } & Record<string, string>;
+
+// Severity colors (cards and Severity column), in app-config order.
+const colors = ['#9c27b0', '#e53935', '#fb8c00', '#fdd835', '#4fc3f7'];
+
+// Display text of a Jira field value: user, option, list, date (YYYY-MM-DD,
+// so it also sorts as text)...
 const text = (value: any): string => {
   if (value === null || value === undefined) return '';
   if (Array.isArray(value)) return value.map(text).join(', ');
   if (typeof value === 'object')
     return value.displayName ?? value.name ?? value.value ?? '';
-  if (/^\d{4}-\d\d-\d\dT/.test(value))
-    return new Date(value).toLocaleDateString();
-  return String(value);
+  return /^\d{4}-\d\d-\d\dT/.test(value) ? value.slice(0, 10) : String(value);
 };
-// Dates sort by their ISO value, everything else by its text.
-const sortKey = (value: any) =>
-  typeof value === 'string' ? value : text(value);
 
-/** All issues matching the JQL, through the /jira proxy (pages of 100). */
+/** All issues matching the JQL as rows, through the /jira proxy. */
 async function searchIssues(
-  proxyUrl: string,
   fetch: typeof window.fetch,
   jql: string,
   fields: string[],
-): Promise<Issue[]> {
-  const issues: Issue[] = [];
-  let nextPageToken: string | undefined;
+): Promise<Row[]> {
+  const rows: Row[] = [];
+  let nextPageToken = '';
   do {
-    const params = new URLSearchParams({
-      jql,
-      fields: fields.join(','),
-      maxResults: '100',
-    });
+    const params = new URLSearchParams({ jql, maxResults: '100' });
+    params.set('fields', fields.join(','));
     if (nextPageToken) params.set('nextPageToken', nextPageToken);
-    const res = await fetch(`${proxyUrl}/jira/search/jql?${params}`);
+    const res = await fetch(`plugin://proxy/jira/search/jql?${params}`);
     if (!res.ok) throw new Error(`Jira search failed: ${res.status}`);
     const page = await res.json();
-    issues.push(...page.issues.map((i: any) => ({ id: i.key, ...i })));
+    for (const issue of page.issues)
+      rows.push({
+        id: issue.key,
+        ...Object.fromEntries(fields.map(f => [f, text(issue.fields[f])])),
+      });
     nextPageToken = page.nextPageToken;
   } while (nextPageToken);
-  return issues;
+  return rows;
 }
 
 function JiraTab({ config }: { config: Config }) {
   const { entity } = useEntity();
-  const discoveryApi = useApi(discoveryApiRef);
   const fetchApi = useApi(fetchApiRef);
-  const [issues, setIssues] = useState<Issue[]>();
+  const [rows, setRows] = useState<Row[]>();
   const [error, setError] = useState<Error>();
   const jql = config.jql.replaceAll('{{component}}', entity.metadata.name);
-  const fields = [config.severityField, ...config.columns.map(c => c.field)];
+  const severity = config.severityField;
+  const colorOf = (value: string) => colors[config.severities.indexOf(value)];
 
   useEffect(() => {
-    discoveryApi
-      .getBaseUrl('proxy')
-      .then(url => searchIssues(url, fetchApi.fetch, jql, fields))
-      .then(setIssues, setError);
+    const fields = [severity, ...config.columns.map(c => c.field)];
+    searchIssues(fetchApi.fetch, jql, fields).then(setRows, setError);
   }, [jql]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const columns: ColumnConfig<Issue>[] = [
-    {
-      id: 'key',
-      label: 'Key',
-      isRowHeader: true,
-      isSortable: true,
-      cell: i => (
-        <CellText title={i.id} href={`${config.jiraUrl}/browse/${i.id}`} />
-      ),
-    },
-    ...config.columns.map(c => ({
-      id: c.field,
-      label: c.title,
-      isSortable: true,
-      cell: (i: Issue) => <CellText title={text(i.fields[c.field])} />,
-    })),
-  ];
-  const value = (i: Issue, column: string) =>
-    column === 'key' ? i.id : i.fields[column];
-
-  const { tableProps, search } = useTable<Issue>({
+  // filter: the severity of the selected card ('' = all).
+  const { tableProps, search, filter } = useTable<Row, string>({
     mode: 'complete',
-    data: issues,
+    data: rows,
     paginationOptions: { pageSize: 20 },
-    searchFn: (rows, query) =>
-      rows.filter(i =>
-        [i.id, ...fields.map(f => text(i.fields[f]))]
-          .join(' ')
-          .toLowerCase()
-          .includes(query.toLowerCase()),
+    filterFn: (data, value) =>
+      value ? data.filter(r => r[severity] === value) : data,
+    searchFn: (data, query) =>
+      data.filter(r =>
+        Object.values(r).join(' ').toLowerCase().includes(query.toLowerCase()),
       ),
-    sortFn: (rows, { column, direction }: SortDescriptor) =>
-      [...rows].sort((a, b) => {
-        const order = String(sortKey(value(a, String(column)))).localeCompare(
-          String(sortKey(value(b, String(column)))),
-          undefined,
-          { numeric: true }, // GB-2 before GB-10
-        );
-        return direction === 'ascending' ? order : -order;
-      }),
+    sortFn: (data, { column, direction }) =>
+      [...data].sort(
+        (a, b) =>
+          // numeric: VULNV2-2 before VULNV2-10, 9.8 before 10.0
+          a[column].localeCompare(b[column], undefined, { numeric: true }) *
+          (direction === 'ascending' ? 1 : -1),
+      ),
   });
 
   return (
     <Flex direction="column" gap="4">
       <Grid.Root columns="5" gap="4">
-        {config.severities.map(severity => (
-          <Card key={severity}>
+        {config.severities.map(value => (
+          <Card
+            key={value}
+            label={`Show ${value} issues`}
+            onPress={() => filter.onChange(filter.value === value ? '' : value)}
+            style={{
+              borderLeft: `6px solid ${colorOf(value)}`,
+              background: `color-mix(in srgb, ${colorOf(
+                value,
+              )} 18%, transparent)`,
+              outline:
+                filter.value === value
+                  ? `2px solid ${colorOf(value)}`
+                  : undefined,
+            }}
+          >
             <CardHeader>
-              <Text variant="title-x-small">{severity}</Text>
+              <Text variant="title-x-small">{value}</Text>
             </CardHeader>
             <CardBody>
               <Text variant="title-large">
-                {issues
-                  ? issues.filter(
-                      i => text(i.fields[config.severityField]) === severity,
-                    ).length
-                  : '–'}
+                {rows?.filter(r => r[severity] === value).length ?? '–'}
               </Text>
             </CardBody>
           </Card>
@@ -155,29 +143,64 @@ function JiraTab({ config }: { config: Config }) {
         value={search.value}
         onChange={search.onChange}
       />
-      <Table columnConfig={columns} {...tableProps} error={error} />
+      <Table
+        {...tableProps}
+        error={error}
+        columnConfig={[
+          {
+            id: 'id',
+            label: 'Key',
+            isRowHeader: true,
+            isSortable: true,
+            cell: r => (
+              <Cell>
+                <Link href={`${config.jiraUrl}/browse/${r.id}`} target="_blank">
+                  {r.id}
+                </Link>
+              </Cell>
+            ),
+          },
+          ...config.columns.map(c => ({
+            id: c.field,
+            label: c.title,
+            isSortable: true,
+            cell: (r: Row) => (
+              <CellText
+                title={r[c.field]}
+                leadingIcon={
+                  c.field === severity && (
+                    <span
+                      style={{
+                        width: 10,
+                        height: 10,
+                        borderRadius: '50%',
+                        background: colorOf(r[c.field]),
+                      }}
+                    />
+                  )
+                }
+              />
+            ),
+          })),
+        ]}
+      />
     </Flex>
   );
 }
 
 /**
- * Jira tab on component pages (entity-content:mitek-jira): the open issues
- * of the JQL in app-config, with {{component}} replaced by the component's
- * name. One card per severity with its count on top, and a searchable,
- * sortable table of the issues below. Jira is reached through the /jira proxy.
+ * Jira tab on component pages (entity-content:mitek-jira): the issues of the
+ * JQL in app-config, with {{component}} replaced by the component's name. One
+ * colored card per severity with its count on top (click one to show only that
+ * severity, again to show all), and a searchable, sortable table below. Jira
+ * is reached through the /jira proxy.
  */
 const jiraContent = EntityContentBlueprint.makeWithOverrides({
-  configSchema: {
-    jql: z.string(),
-    jiraUrl: z.string(),
-    severityField: z.string(),
-    severities: z.array(z.string()),
-    columns: z.array(z.object({ field: z.string(), title: z.string() })),
-  },
+  configSchema: configSchema.shape,
   factory(originalFactory, { config }) {
     return originalFactory({
       path: '/jira',
-      title: 'Jira',
+      title: 'VULNV2',
       filter: 'kind:component',
       loader: async () => <JiraTab config={config} />,
     });

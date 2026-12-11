@@ -122,6 +122,8 @@ function JiraTab({ config }: { config: Config }) {
       [...rows].sort((a, b) => {
         const order = String(sortKey(value(a, String(column)))).localeCompare(
           String(sortKey(value(b, String(column)))),
+          undefined,
+          { numeric: true }, // GB-2 before GB-10
         );
         return direction === 'ascending' ? order : -order;
       }),
